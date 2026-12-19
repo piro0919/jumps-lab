@@ -67,7 +67,7 @@
     "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-hollow-tests": "0.3.0",
     "happy-dom": "^21.0.4",
-    "knip": "^6.56.0",
+    "knip": "^6.56.2",
     "lefthook": "^2.3.3",
     "prettier": "^3.10.3",
     "secretlint": "^13.1.0",
