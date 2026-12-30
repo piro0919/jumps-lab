@@ -1,7 +1,7 @@
 import { getTranslations } from 'next-intl/server';
 import { CompetitionsBoard } from '@/components/competitions-board';
 import { competitionResults } from '@/lib/competition-results';
-import { type AttemptMark, listAllAttempts, listCompetitions } from '@/lib/data';
+import { type CompetitionAttempt, listCompetitionAttempts, listCompetitions } from '@/lib/data';
 import { todayIn } from '@/lib/dates';
 import { inJapan } from '@/lib/japan';
 import { requireProfile, requireViewer } from '@/lib/viewer';
@@ -16,7 +16,7 @@ export default async function Competitions() {
   const today = todayIn(profile.timeZone);
   const [all, attempts] = await Promise.all([
     listCompetitions(viewer.userId),
-    listAllAttempts(viewer.userId),
+    listCompetitionAttempts(viewer.userId),
   ]);
   const t = await getTranslations('nav');
 
@@ -29,12 +29,7 @@ export default async function Competitions() {
         results={Object.fromEntries(competitionResults(attempts))}
         // groupBy は prototype の無い物を返し、Client Component に渡せないので、ふつうの物に写す
         attempts={
-          {
-            ...Object.groupBy(
-              attempts.filter((a) => a.kind === 'competition'),
-              (a) => a.day,
-            ),
-          } as Record<string, AttemptMark[]>
+          { ...Object.groupBy(attempts, (a) => a.day) } as Record<string, CompetitionAttempt[]>
         }
         units={profile.units}
         today={today}

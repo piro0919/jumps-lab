@@ -10,15 +10,14 @@ import {
   getAttempt,
   getCompetition,
   getDayLog,
-  listAllAttempts,
   listAttemptMarksBetween,
   listAttempts,
   listAttemptsBetween,
   listCompetitions,
   listCompetitionsBetween,
   listConditionsBetween,
-  listDayLogs,
   listRecentAttempts,
+  listRecordedDays,
   nextCompetition,
   saveCompetition,
   saveDayLog,
@@ -123,7 +122,6 @@ describe('試技', () => {
     ]);
     expect((await listAttempts(userId, 'high_jump')).map((a) => a.markM)).toEqual([1.8542]);
     expect(await listAttemptsBetween(userId, '2026-10-13', '2026-10-14')).toHaveLength(1);
-    expect(await listAllAttempts(userId)).toHaveLength(3);
     expect(await getActivityCounts(userId)).toEqual({ jumps: 3, daysLogged: 2 });
   });
 
@@ -179,13 +177,13 @@ describe('試技の細かい記録', () => {
     const [longJump] = await listAttemptsBetween(userId, '2026-10-13', '2026-10-13');
     expect(longJump?.details).toEqual({ ...EMPTY_DETAILS, approachSteps: 20, boardOffsetCm: -2.5 });
 
-    // 全期間を読む集計（ホーム・分析・記録の一覧）と、それを出さない期間の読み（試技・動画を足す画面、AI のメニュー）は
+    // 何本も並べて数える画面（分析・記録の一覧）と、それを出さない期間の読み（試技・動画を足す画面、AI のメニュー）は
     // 細かい記録と高さごとの結果の列を読まない。読むのは出す画面だけ
-    const [all] = await listAllAttempts(userId);
+    const [recent] = await listRecentAttempts(userId, 'pole_vault', 1);
     const [vaults] = await listAttempts(userId, 'pole_vault');
     const [marks] = await listAttemptMarksBetween(userId, '2026-10-14', '2026-10-14');
     expect(
-      [all, vaults, marks].map(
+      [recent, vaults, marks].map(
         (attempt) => attempt && ('details' in attempt || 'heightSeries' in attempt),
       ),
     ).toEqual([false, false, false]);
@@ -237,12 +235,12 @@ describe('走高跳・棒高跳の高さごとの結果', () => {
     await addAttempt(userId, { ...highJump, day });
     const [saved] = await listAttemptsBetween(userId, day, day);
     const got = await getAttempt(userId, saved!.id);
-    const [all] = await listAllAttempts(userId);
+    const [recent] = await listRecentAttempts(userId, 'high_jump', 1);
     const [jumps] = await listAttempts(userId, 'high_jump');
     expect({
       between: saved?.heightSeries,
       one: got?.heightSeries,
-      lean: [all, jumps].map((a) => a && 'heightSeries' in a),
+      lean: [recent, jumps].map((a) => a && 'heightSeries' in a),
     }).toEqual({ between: series, one: series, lean: [false, false] });
 
     await updateAttempt(userId, saved!.id, { ...highJump, heightSeries: null });
@@ -397,7 +395,7 @@ describe('日の体調', () => {
       injuryStatus: null,
     });
     expect(await getDayLog(other, '2026-10-14')).toEqual({ ...log, injuryStatus: null });
-    expect(await listDayLogs(userId)).toEqual([{ day: '2026-10-14', condition: 2, note: 'easy' }]);
+    expect(await listRecordedDays(userId, '2026-10-01', '2026-10-31')).toEqual(['2026-10-14']);
   });
 
   it('期間の体調を日付順に、睡眠を数にして返す', async () => {

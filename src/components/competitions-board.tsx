@@ -19,7 +19,7 @@ import {
 } from '@/components/layout-ui';
 import Link from 'next/link';
 import { Button, buttonVariants } from '@/components/ui/button';
-import type { AttemptMark, Competition } from '@/lib/data';
+import type { CompetitionAttempt, Competition } from '@/lib/data';
 import type { CompetitionResult } from '@/lib/competition-results';
 import { cn } from '@/lib/cn';
 import { daysBetween } from '@/lib/dates';
@@ -44,7 +44,7 @@ export function CompetitionItem({
   /** その日に大会として入れた記録の、種目ごとの最高 */
   results: CompetitionResult[];
   /** その日に大会として入れた試技（古い順）。種目ごとに並べ、直す画面へ進める（本人の大会の画面だけ） */
-  attempts?: AttemptMark[];
+  attempts?: CompetitionAttempt[];
   units: Units;
   today: string;
   /** LP の見本では渡さない（押せない枠の中に置く） */
@@ -185,7 +185,13 @@ export function CompetitionItem({
  * 大会の試技を種目ごとに（閉じた「試技」の中）。各試技から直す画面へ進む。
  * 複数種目に出る人が、大会から記録の画面へ移らずに確かめて直せるように（中元さんの弟さんの要望、2026-10-18）
  */
-function CompetitionAttempts({ attempts, units }: { attempts: AttemptMark[]; units: Units }) {
+function CompetitionAttempts({
+  attempts,
+  units,
+}: {
+  attempts: CompetitionAttempt[];
+  units: Units;
+}) {
   const t = useTranslations('competitions');
   const tToday = useTranslations('today');
   const tEvents = useTranslations('events');
@@ -263,7 +269,7 @@ export function CompetitionsBoard({
   /** 日付ごとの大会の結果 */
   results: Record<string, CompetitionResult[]>;
   /** 日付ごとの、大会として入れた試技 */
-  attempts: Record<string, AttemptMark[]>;
+  attempts: Record<string, CompetitionAttempt[]>;
   units: Units;
   today: string;
   /** 都道府県の陸協の大会日程を出すか（日本の人だけ） */

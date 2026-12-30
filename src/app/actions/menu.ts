@@ -13,7 +13,7 @@ import {
   getMenu,
   getProfile,
   getTargets,
-  listAllAttempts,
+  listBestMarks,
   listAttemptMarksBetween,
   listCompetitionsBetween,
   listConditionsBetween,
@@ -60,18 +60,18 @@ const CHAT_HISTORY_MESSAGES = 10;
  */
 async function menuContext(userId: string, profile: Profile, today: string) {
   const historyFrom = addDays(today, 1 - HISTORY_DAYS);
-  const [logs, competitions, attempts, targets, allAttempts] = await Promise.all([
+  const [logs, competitions, attempts, targets, bestMarks] = await Promise.all([
     listConditionsBetween(userId, readinessFrom(today), today),
     listCompetitionsBetween(userId, today, readinessUntil(today)),
     listAttemptMarksBetween(userId, historyFrom, today),
     getTargets(userId, profile.events),
-    listAllAttempts(userId),
+    listBestMarks(userId, today, profile.seasonStartMonth),
   ]);
   // 種目ごとの自己ベストと今季ベスト。ホームと同じ数え方（記録と手で入れた値の高い方、追い風参考は除く）。
   // 中元さんの案（2026-10-14 のお返事で合意）。練習ベストと目標は渡さない
   const bests = profile.events.map((event) => {
     const { pbM, sbM } = eventBests(
-      allAttempts,
+      bestMarks,
       event,
       targets.get(event),
       today,

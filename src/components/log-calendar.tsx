@@ -4,15 +4,9 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { Card } from '@/components/layout-ui';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/cn';
-import {
-  ISO_DATE_START,
-  ISO_DAY_END,
-  ISO_MONTH_END,
-  ISO_MONTH_START,
-  ISO_YEAR_END,
-} from '@/lib/dates';
+import { calendarDays, DAYS_PER_WEEK } from '@/lib/calendar';
+import { ISO_DATE_START, ISO_MONTH_END } from '@/lib/dates';
 
-const DAYS_PER_WEEK = 7;
 /** 曜日の頭文字を出すための基準の週の日曜（2026-10-11）の日 */
 const REFERENCE_SUNDAY = 11;
 
@@ -53,15 +47,6 @@ export async function LogCalendar({
   const utc = (d: string) => new Date(`${d}T00:00:00Z`);
 
   const first = `${month}-01`;
-  const daysInMonth = new Date(
-    Date.UTC(
-      Number(month.slice(0, ISO_YEAR_END)),
-      Number(month.slice(ISO_MONTH_START, ISO_MONTH_END)),
-      0,
-    ),
-  ).getUTCDate();
-  // 月の1日より前に並べる前の月の日の数
-  const leading = (utc(first).getUTCDay() - weekStart + DAYS_PER_WEEK) % DAYS_PER_WEEK;
   // 2026-10-11 は日曜、12 は月曜。曜日の頭文字を言語に合わせて出すための基準の週
   const weekdays = Array.from({ length: DAYS_PER_WEEK }, (_, i) =>
     format.dateTime(utc(`2026-10-${String(REFERENCE_SUNDAY + weekStart + i).padStart(2, '0')}`), {
@@ -69,14 +54,10 @@ export async function LogCalendar({
       timeZone: 'UTC',
     }),
   );
-  // 月の1日がある週の頭から、月の末日がある週の終わりまで
-  const weeks = Math.ceil((leading + daysInMonth) / DAYS_PER_WEEK);
-  const cells = Array.from({ length: weeks * DAYS_PER_WEEK }, (_, i) => {
-    const date = utc(first);
-    date.setUTCDate(1 - leading + i);
-    const day = date.toISOString().slice(0, ISO_DAY_END);
-    return { day, inMonth: day.startsWith(month) };
-  });
+  const cells = calendarDays(month, weekStart).map((day) => ({
+    day,
+    inMonth: day.startsWith(month),
+  }));
   const monthLink = (m: string) => `/log?view=calendar&month=${m}`;
 
   return (

@@ -11,10 +11,10 @@ import {
   EmptyState,
 } from '@/components/layout-ui';
 import { LogCalendar } from '@/components/log-calendar';
-import { listAllAttempts, listCompetitions, listDayLogs, listRecentAttempts } from '@/lib/data';
+import { listCompetitionsBetween, listRecentAttempts, listRecordedDays } from '@/lib/data';
+import { calendarDays, storableRange } from '@/lib/calendar';
 import { EVENT_TEXT, formatWind, isJumpEvent, isWindAided, type JumpEvent } from '@/lib/events';
 import { ISO_MONTH_END, isMonth, todayIn } from '@/lib/dates';
-import { buildLogDays } from '@/lib/log-days';
 import { formatMark, type Units } from '@/lib/units';
 import { requireProfile, requireViewer } from '@/lib/viewer';
 
@@ -115,16 +115,17 @@ async function CalendarView({
   today: string;
   weekStart: 0 | 1;
 }) {
-  const [attempts, logs, competitions] = await Promise.all([
-    listAllAttempts(userId),
-    listDayLogs(userId),
-    listCompetitions(userId),
+  // 前後の月の日も並ぶので、月の1日から末日ではなく、並べる日の頭から終わりまでを読む
+  const { from, to } = storableRange(calendarDays(month, weekStart));
+  const [recorded, competitions] = await Promise.all([
+    listRecordedDays(userId, from, to),
+    listCompetitionsBetween(userId, from, to),
   ]);
   return (
     <LogCalendar
       month={month}
       today={today}
-      recorded={new Set(buildLogDays(attempts, logs).map((d) => d.day))}
+      recorded={new Set(recorded)}
       competitions={new Set(competitions.map((c) => c.day))}
       weekStart={weekStart}
     />
@@ -142,10 +143,7 @@ async function RecentView({
   today: string;
   units: Units;
 }) {
-  const [attempts, competitions] = await Promise.all([
-    listRecentAttempts(userId, event, RECENT_ATTEMPTS),
-    listCompetitions(userId),
-  ]);
+  const attempts = await listRecentAttempts(userId, event, RECENT_ATTEMPTS);
   const t = await getTranslations('log');
   const tToday = await getTranslations('today');
   const format = await getFormatter();
@@ -161,17 +159,10 @@ async function RecentView({
     );
   }
 
-  // 日ごとの大会名（同じ日に2つあれば先のもの）。大会として記録した試技にだけ札を付ける
-  const competitionOn = new Map<string, string>();
-  for (const competition of competitions) {
-    if (!competitionOn.has(competition.day)) competitionOn.set(competition.day, competition.name);
-  }
-
   return (
     <Card>
       <ol className="flex flex-col divide-y divide-border">
         {attempts.map((attempt) => {
-          const meet = attempt.kind === 'competition' ? competitionOn.get(attempt.day) : undefined;
           return (
             <li key={attempt.id}>
               <Link
@@ -191,10 +182,10 @@ async function RecentView({
                             timeZone: 'UTC',
                           })}
                     </span>
-                    {meet && (
+                    {attempt.meet && (
                       // 長い大会名は省略する（札は縮まない inline-flex なので、縮む block に替える。2026-10-15）
                       <Badge tone="accent" className="block min-w-0 shrink truncate">
-                        {meet}
+                        {attempt.meet}
                       </Badge>
                     )}
                   </span>

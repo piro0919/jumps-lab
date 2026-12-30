@@ -10,7 +10,7 @@ import {
   coachedTeamSummaries,
   getDayLog,
   getTargets,
-  listAllAttempts,
+  listBestMarks,
   nextCompetition,
 } from '@/lib/data';
 import { ConditionCard } from '@/components/condition-card';
@@ -30,9 +30,9 @@ export default async function Home() {
   const viewer = await requireViewer();
   const profile = await requireProfile(viewer.userId);
   const today = todayIn(profile.timeZone);
-  const [targets, attempts, todayLog, competition, coachedTeams] = await Promise.all([
+  const [targets, marks, todayLog, competition, coachedTeams] = await Promise.all([
     getTargets(viewer.userId, profile.events),
-    listAllAttempts(viewer.userId),
+    listBestMarks(viewer.userId, today, profile.seasonStartMonth),
     getDayLog(viewer.userId, today),
     nextCompetition(viewer.userId, today),
     coachedTeamSummaries(viewer.userId),
@@ -84,7 +84,7 @@ export default async function Home() {
                 key={event}
                 event={event}
                 goalM={target.seasonGoalM}
-                bests={eventBests(attempts, event, target, today, profile.seasonStartMonth)}
+                bests={eventBests(marks, event, target, today, profile.seasonStartMonth)}
                 manual={{
                   pbM: target.manualPbM,
                   sbM:

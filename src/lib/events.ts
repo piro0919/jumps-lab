@@ -15,12 +15,15 @@ export function hasWind(event: JumpEvent): boolean {
   return event === 'long_jump' || event === 'triple_jump';
 }
 
+/** 追い風がこれを超えた記録は追い風参考（m/s） */
+export const WIND_AIDED_OVER_MS = 2.0;
+
 /**
  * 追い風参考か。追い風が 2.0 m/s を超えた記録は公認されない（陸上の規則。走幅跳・三段跳）。
  * 風速を入れていない記録は判定できないので、参考にしない
  */
 export function isWindAided(windMs: number | null): boolean {
-  return windMs !== null && windMs > 2.0;
+  return windMs !== null && windMs > WIND_AIDED_OVER_MS;
 }
 
 /** 試技の風速の表示（追い風に + を付け、0.1 m/s まで）。日の画面・記録の一覧・大会の一覧で使う */

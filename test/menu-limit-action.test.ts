@@ -25,7 +25,7 @@ const data = vi.hoisted(() => ({
   listConditionsBetween: vi.fn(async () => []),
   listCompetitionsBetween: vi.fn(async () => []),
   listAttemptMarksBetween: vi.fn(async () => []),
-  listAllAttempts: vi.fn(async () => []),
+  listBestMarks: vi.fn(async () => []),
   getTargets: vi.fn(async () => new Map()),
   listMenuMessages: vi.fn(async () => []),
   saveMenu: vi.fn(async () => {}),
@@ -106,7 +106,7 @@ describe('createMenuAction', () => {
     expect({
       result,
       asked: askJson.mock.calls.length,
-      read: data.listAllAttempts.mock.calls.length,
+      read: data.listBestMarks.mock.calls.length,
       claims: limit.claimAiCallWithinLimit.mock.calls,
     }).toEqual({
       result: { ok: false, error: 'menuLimit' },
@@ -174,7 +174,7 @@ describe('askMenuAction', () => {
     expect({
       result,
       asked: askJson.mock.calls.length,
-      read: data.listAllAttempts.mock.calls.length,
+      read: data.listBestMarks.mock.calls.length,
       claims: limit.claimAiCallWithinLimit.mock.calls,
     }).toEqual({
       result: { ok: false, error: 'chatLimit' },

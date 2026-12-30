@@ -1,9 +1,9 @@
 import 'server-only';
 import { MEMBER_RECENT_DAYS } from '@/lib/comments';
-import { todayIn } from '@/lib/dates';
+import { addDays, seasonOf, seasonStart, todayIn } from '@/lib/dates';
 import { COMMENTS_PER_DAY } from '@/lib/limits';
 import { db } from '@/lib/db';
-import type { JumpEvent } from '@/lib/events';
+import { type JumpEvent, WIND_AIDED_OVER_MS } from '@/lib/events';
 import {
   DETAIL_KEYS,
   EMPTY_DETAILS,
@@ -587,7 +587,7 @@ export type AttemptInput = Omit<Attempt, 'id' | 'details' | 'heightSeries'> & {
 };
 
 /**
- * 細かい記録の無い試技。全期間を読んで数える画面（ホーム・分析・記録の一覧・大会の結果）はこれだけ読む。
+ * 細かい記録の無い試技。何本も並べたり数えたりする画面（分析・記録の一覧・大会の結果）はこれだけ読む。
  * 細かい記録の列を読むのは、それを出す画面（日の画面・直す画面・コーチの見る日ごとの試技）だけ
  */
 export type AttemptMark = Omit<Attempt, 'details' | 'heightSeries'>;
@@ -637,18 +637,28 @@ export async function listAttempts(userId: string, event: JumpEvent): Promise<At
   return rows.map(toAttemptMark);
 }
 
-/** 1種目の新しい記録から limit 本。新しい順（記録の画面の「直近10跳躍」） */
+/**
+ * 1種目の新しい記録から limit 本。新しい順（記録の画面の「直近10跳躍」）。
+ * meet は、大会として記録した試技の、その日の大会の名前（同じ日に2つあれば開始の早いもの。無ければ null）。
+ * 大会を全部読まず、並べる試技の日の分だけを引く
+ */
 export async function listRecentAttempts(
   userId: string,
   event: JumpEvent,
   limit: number,
-): Promise<AttemptMark[]> {
-  const { rows } = await db().query<AttemptMarkRow>(
-    `select ${attemptMarkColumns} from attempt where "userId" = $1 and event = $2
-      order by day desc, "createdAt" desc limit $3`,
+): Promise<(AttemptMark & { meet: string | null })[]> {
+  const { rows } = await db().query<AttemptMarkRow & { meet: string | null }>(
+    `select ${attemptMarkColumns},
+            case when kind = 'competition' then
+              (select c.name from competition c where c."userId" = $1 and c.day = recent.day
+                order by c."startTime" nulls last limit 1)
+            end as meet
+       from (select * from attempt where "userId" = $1 and event = $2
+              order by day desc, "createdAt" desc limit $3) recent
+      order by recent.day desc, "createdAt" desc`,
     [userId, event, limit],
   );
-  return rows.map(toAttemptMark);
+  return rows.map((row) => ({ ...toAttemptMark(row), meet: row.meet }));
 }
 
 /**
@@ -947,7 +957,6 @@ export async function deleteCompetition(userId: string, id: string): Promise<voi
   await db().query(`delete from competition where "userId" = $1 and id = $2`, [userId, id]);
 }
 
-/** 記録すべて（全種目）。記録の一覧用。古い順 */
 /** 跳んだ本数と、試技を入れた日の数（ユーザーメニューに出す）。全部を読まずに数だけ数える */
 export async function getActivityCounts(
   userId: string,
@@ -959,24 +968,69 @@ export async function getActivityCounts(
   return { jumps: Number(rows[0]?.jumps ?? 0), daysLogged: Number(rows[0]?.daysLogged ?? 0) };
 }
 
-/** 全期間の記録（全種目。古い順）。数えるだけなので細かい記録は読まない */
-export async function listAllAttempts(userId: string): Promise<AttemptMark[]> {
-  const { rows } = await db().query<AttemptMarkRow>(
-    `select ${attemptMarkColumns} from attempt where "userId" = $1 order by day, "createdAt"`,
-    [userId],
+export type BestMark = {
+  event: JumpEvent;
+  kind: 'practice' | 'competition';
+  day: string;
+  markM: number;
+};
+
+/**
+ * eventBests（src/lib/bests.ts）に渡す、ベストになりうる記録だけ。全期間の試技を1本ずつ読まずに済むよう、
+ * 種目・練習か試合か・today のシーズンの中か外かの組ごとに、いちばん良い記録を1行で返す（多くて1種目4行）。
+ * 試合の追い風参考はここで外す。day はその組のいちばん新しい日で、その記録を出した日とは限らない
+ * （シーズンの中か外かを eventBests が見分けるためだけの値）
+ */
+export async function listBestMarks(
+  userId: string,
+  today: string,
+  seasonStartMonth: number,
+): Promise<BestMark[]> {
+  const season = seasonOf(today, seasonStartMonth);
+  const { rows } = await db().query<Omit<BestMark, 'markM'> & { markM: string }>(
+    `select event, kind, to_char(max(day), 'YYYY-MM-DD') as day, max("markM") as "markM"
+       from attempt
+      where "userId" = $1 and (kind = 'practice' or "windMs" is null or "windMs" <= $4)
+      group by event, kind, day between $2 and $3`,
+    [
+      userId,
+      seasonStart(season, seasonStartMonth),
+      addDays(seasonStart(season + 1, seasonStartMonth), -1),
+      WIND_AIDED_OVER_MS,
+    ],
   );
-  return rows.map(toAttemptMark);
+  return rows.map((row) => ({ ...row, markM: Number(row.markM) }));
 }
 
-/** 体調とメモのある日すべて。記録の一覧用 */
-export async function listDayLogs(
+/** from から to までで、試技か体調・メモのある日（記録のカレンダーの点）。並びは決めない */
+export async function listRecordedDays(
   userId: string,
-): Promise<{ day: string; condition: number | null; note: string | null }[]> {
-  const { rows } = await db().query<{ day: string; condition: number | null; note: string | null }>(
-    `select to_char(day, 'YYYY-MM-DD') as day, condition, note from day_log where "userId" = $1`,
+  from: string,
+  to: string,
+): Promise<string[]> {
+  const { rows } = await db().query<{ day: string }>(
+    `select to_char(day, 'YYYY-MM-DD') as day from attempt
+      where "userId" = $1 and day between $2 and $3
+      union
+     select to_char(day, 'YYYY-MM-DD') from day_log where "userId" = $1 and day between $2 and $3`,
+    [userId, from, to],
+  );
+  return rows.map((row) => row.day);
+}
+
+/** 大会の画面に出す試技。メモは出さないので持たない（全部の大会の分をブラウザへ送るため） */
+export type CompetitionAttempt = Omit<AttemptMark, 'note'>;
+
+/** 大会のある日に「大会」として入れた試技（全種目。古い順） */
+export async function listCompetitionAttempts(userId: string): Promise<CompetitionAttempt[]> {
+  const { rows } = await db().query<Omit<AttemptMarkRow, 'note'>>(
+    `select id, to_char(day, 'YYYY-MM-DD') as day, event, kind, "markM", "windMs" from attempt a
+      where "userId" = $1 and kind = 'competition'
+        and exists (select 1 from competition c where c."userId" = $1 and c.day = a.day)
+      order by a.day, "createdAt"`,
     [userId],
   );
-  return rows;
+  return rows.map((row) => ({ ...row, markM: Number(row.markM), windMs: num(row.windMs) }));
 }
 
 /** from から to までの日の体調（今日のアドバイスが、睡眠の平均と本人のふだんの値を出すのに使う） */

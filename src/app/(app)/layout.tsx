@@ -1,9 +1,8 @@
-import { redirect } from 'next/navigation';
 import { SiteHeader } from '@/components/site-header';
 import { TabBar } from '@/components/tab-bar';
 import { isAdmin } from '@/lib/admin';
-import { getActivityCounts, getProfile } from '@/lib/data';
-import { requireViewer } from '@/lib/viewer';
+import { getActivityCounts } from '@/lib/data';
+import { requireProfile, requireViewer } from '@/lib/viewer';
 
 /**
  * ログインしてプロフィールを済ませた人の画面。上に幅いっぱいのヘッダー。
@@ -12,8 +11,8 @@ import { requireViewer } from '@/lib/viewer';
  */
 export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const viewer = await requireViewer();
-  const profile = await getProfile(viewer.userId);
-  if (!profile) redirect('/welcome');
+  // 本体も同じ要求の中で requireProfile を呼ぶ。getProfile を直に呼ぶと、同じ行を2回読む
+  const profile = await requireProfile(viewer.userId);
   const activity = await getActivityCounts(viewer.userId);
 
   return (

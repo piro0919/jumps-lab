@@ -82,6 +82,18 @@ describe('"use server" のファイル', () => {
   });
 });
 
+describe('ログインの中の画面と枠', () => {
+  // 枠と本体は同じ要求の中で並んで動く。requireProfile は要求ごとに1度だけ読むが、getProfile を直に呼ぶと
+  // 同じ行をもう1度読む（2026-12-30 まで枠が直に呼んでいて、どの画面でも2回読んでいた）
+  it('プロフィールは requireProfile で読む', () => {
+    const screens = files.filter(({ path }) => /^app\/\(app\)\/.*(page|layout)\.tsx$/.test(path));
+    expect(screens.length).toBeGreaterThanOrEqual(10);
+    expect(
+      screens.filter(({ source }) => /\bgetProfile\b/.test(shown(source))).map(({ path }) => path),
+    ).toEqual([]);
+  });
+});
+
 describe('鍵を読むファイル', () => {
   /** 鍵（src/env.ts の値か、NEXT_PUBLIC_ の付かない環境変数）を読むか */
   const readsSecrets = (source: string) =>
