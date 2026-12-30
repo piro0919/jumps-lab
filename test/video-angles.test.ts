@@ -2,7 +2,6 @@ import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
   angleAt,
-  angleInputSchema,
   atFrame,
   compareAngles,
   contentBox,
@@ -15,6 +14,7 @@ import {
   type Angle,
   type LabelBox,
 } from '@/lib/video-angles';
+import { angleInputSchema } from '@/lib/video-angles-schema';
 
 /** 動画の上で手で測る角度の計算と、画面の位置と動画の中の割合の行き来（src/lib/video-angles.ts） */
 

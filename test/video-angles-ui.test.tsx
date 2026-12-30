@@ -2,7 +2,8 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { createElement } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import type { Angle, AngleInput } from '@/lib/video-angles';
+import type { Angle } from '@/lib/video-angles';
+import type { AngleInput } from '@/lib/video-angles-schema';
 import { measure } from '@/lib/video-angles';
 
 /**

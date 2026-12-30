@@ -1,12 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import {
-  attemptDetailsSchema,
-  detailFieldsFor,
-  detailsError,
-  EMPTY_DETAILS,
-  hasDetails,
-  keepDetailsFor,
-} from '@/lib/attempt-details';
+import { detailFieldsFor, EMPTY_DETAILS, hasDetails, keepDetailsFor } from '@/lib/attempt-details';
+import { attemptDetailsSchema, detailsError } from '@/lib/attempt-details-schema';
 
 /**
  * 試技の細かい記録（src/lib/attempt-details.ts）。種目に合う欄だけを持ち、送られた値は画面と同じ範囲で確かめる

@@ -1,7 +1,6 @@
-import { z } from 'zod';
 import type { JumpEvent } from '@/lib/events';
-import { BAR_HEIGHT_MAX_M, BAR_HEIGHT_MIN_M, HEIGHT_SERIES_MAX_ROWS } from '@/lib/limits';
-import { feetInchesToMeters, metersToFeetInches, TENTH_MM_PER_M, type Units } from '@/lib/units';
+import { BAR_HEIGHT_MAX_M, BAR_HEIGHT_MIN_M } from '@/lib/limits';
+import { feetInchesToMeters, metersToFeetInches, type Units } from '@/lib/units';
 
 /**
  * 走高跳と棒高跳の、高さごとの結果（○×–。2026-10-14 に本人から任された）。
@@ -17,7 +16,7 @@ import { feetInchesToMeters, metersToFeetInches, TENTH_MM_PER_M, type Units } fr
  */
 
 /** 1回ごとの結果。cleared は成功、missed は失敗、passed はその高さの残りをパス */
-const TRIALS = ['cleared', 'missed', 'passed'] as const;
+export const TRIALS = ['cleared', 'missed', 'passed'] as const;
 export type Trial = (typeof TRIALS)[number];
 
 /** 1つの高さ。heightM はメートル（記録と同じく 0.1mm まで） */
@@ -221,33 +220,3 @@ export function canAddHeight(rows: readonly (readonly Trial[])[]): boolean {
 export function trialSymbols(trials: readonly Trial[]): string {
   return trials.map((t) => TRIAL_SYMBOL[t]).join('');
 }
-
-/** メートルを DB と同じ 0.1mm に丸める。サーバーの読み（heightSeriesSchema）と入力の欄の両方で同じ値を確かめるため */
-const toTenthMm = (meters: number) => Math.round(meters * TENTH_MM_PER_M) / TENTH_MM_PER_M;
-
-/**
- * 送られてきた高さごとの結果（フォームの隠しの欄の JSON）。空なら null。
- * 形だけをここで見て、規則は checkSeries で見る
- */
-export const heightSeriesSchema = z.preprocess(
-  (value) => {
-    if (value === undefined || value === null || value === '') return null;
-    if (typeof value !== 'string') return value;
-    try {
-      return JSON.parse(value);
-    } catch {
-      return value;
-    }
-  },
-  z
-    .array(
-      z.object({
-        heightM: z.number().finite().transform(toTenthMm),
-        trials: z.array(z.enum(TRIALS)).max(TRIALS_PER_HEIGHT),
-      }),
-    )
-    .max(HEIGHT_SERIES_MAX_ROWS)
-    // 高さが1つも無いのは「高さごとに入れていない」と同じ
-    .transform((rows) => (rows.length === 0 ? null : rows))
-    .nullable(),
-);

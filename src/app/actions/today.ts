@@ -13,9 +13,11 @@ import {
   updateAttempt,
 } from '@/lib/data';
 import { isDay, todayIn } from '@/lib/dates';
-import { attemptDetailsSchema, detailsError, keepDetailsFor } from '@/lib/attempt-details';
+import { keepDetailsFor } from '@/lib/attempt-details';
+import { attemptDetailsSchema, detailsError } from '@/lib/attempt-details-schema';
 import { EVENTS, hasWind } from '@/lib/events';
-import { checkSeries, hasHeightSeries, heightSeriesSchema } from '@/lib/height-series';
+import { checkSeries, hasHeightSeries } from '@/lib/height-series';
+import { heightSeriesSchema } from '@/lib/height-series-schema';
 import { conditionFrom, conditionSchema } from '@/lib/condition-input';
 import { type ActionResult, optionalNumber, optionalText } from '@/lib/form';
 import {

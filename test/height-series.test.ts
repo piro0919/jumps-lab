@@ -3,7 +3,6 @@ import {
   canAddHeight,
   checkSeries,
   hasHeightSeries,
-  heightSeriesSchema,
   nextHeight,
   summarize,
   trialOptions,
@@ -11,6 +10,7 @@ import {
   type HeightSeries,
   type Trial,
 } from '@/lib/height-series';
+import { heightSeriesSchema } from '@/lib/height-series-schema';
 import { formatMark, metersToFeetInches } from '@/lib/units';
 
 /**

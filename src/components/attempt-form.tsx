@@ -50,7 +50,7 @@ import {
   type Units,
 } from '@/lib/units';
 
-/** サーバーが範囲の外の欄を返すときの鍵の頭（src/lib/attempt-details.ts の detailsError） */
+/** サーバーが範囲の外の欄を返すときの鍵の頭（src/lib/attempt-details-schema.ts の detailsError） */
 const DETAIL_RANGE_PREFIX = 'detailRange.';
 
 /** サーバーが高さごとの結果を弾いたときの鍵の頭（src/app/actions/today.ts） */

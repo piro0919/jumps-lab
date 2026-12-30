@@ -6,11 +6,11 @@ import {
   compareIntervals,
   fromMs,
   intervals,
-  markInputSchema,
   nextMark,
   toMarks,
   toMs,
 } from '@/lib/video-marks';
+import { markInputSchema } from '@/lib/video-marks-schema';
 
 /** 動画の時間の目印と、あいだの時間の計算（src/lib/video-marks.ts） */
 

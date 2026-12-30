@@ -26,8 +26,10 @@ import {
   VIDEO_TYPES,
   videoKey,
 } from '@/lib/videos';
-import { angleInputSchema, measure, type Angle, type AngleInput } from '@/lib/video-angles';
-import { markInputSchema, type MarkInput, type Marks } from '@/lib/video-marks';
+import { measure, type Angle } from '@/lib/video-angles';
+import { angleInputSchema, type AngleInput } from '@/lib/video-angles-schema';
+import type { Marks } from '@/lib/video-marks';
+import { markInputSchema, type MarkInput } from '@/lib/video-marks-schema';
 import { requireViewer } from '@/lib/viewer';
 
 /**

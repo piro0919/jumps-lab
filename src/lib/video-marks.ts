@@ -1,5 +1,3 @@
-import { z } from 'zod';
-
 /**
  * 動画の時間の目印（2026-10-14 に本人と決めた）。中元さんの弟さんが見たかった「いつもより踏み切りが遅い」
  * 「助走のリズムがいつもより速い・遅い」は、どちらも時間の差なので、動画の上で時刻を測る（AI は使わない）。
@@ -9,7 +7,7 @@ import { z } from 'zod';
  * 歩（step3・step2・step1）と踏み切り（takeoff）は、どれも足が地面に着いた瞬間で揃える
  * （踏み切りは踏み切る足が着いた瞬間）。着いた瞬間どうしの差が、1歩の時間（助走のリズム）になる。
  * 三段跳のホップとステップの着地、棒高跳の突っ込みは置かない（仮決め。欲しいと言われたら足す）。
- * 画面に依存しない計算と、保存する値の検査だけを置く（画面とサーバーの両方から読むので server-only にしない）
+ * 画面に依存しない計算だけを置く（画面とサーバーの両方から読むので server-only にしない）
  */
 export const MARKS = ['start', 'step3', 'step2', 'step1', 'takeoff', 'landing'] as const;
 export type MarkName = (typeof MARKS)[number];
@@ -40,15 +38,6 @@ export function fromMs(ms: number): number {
 export function roundToMs(seconds: number): number {
   return fromMs(toMs(seconds));
 }
-
-/** 目印を1つ置く（time が null なら外す）ときの入力。置き直すと上書きする */
-export const markInputSchema = z.object({
-  videoId: z.uuid(),
-  mark: z.enum(MARKS),
-  time: z.number().finite().min(0).max(MARK_MAX_SECONDS).transform(roundToMs).nullable(),
-});
-
-export type MarkInput = z.input<typeof markInputSchema>;
 
 /** DB から読んだ値を目印にする。知らない名前や数でない値は捨てる（壊れた行で画面を落とさない） */
 export function toMarks(value: unknown): Marks {
