@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { ClientMessages } from '@/components/client-messages';
 import { PageAnalytics } from '@/components/page-analytics';
 import { Progress } from '@/components/progress';
 import { ThemeProvider } from '@/components/theme-provider';
@@ -31,10 +31,10 @@ export default async function RootLayout({ children }: LayoutProps<'/'>) {
     <html lang={locale} className={`${FONT_VARIABLES} h-full antialiased`} suppressHydrationWarning>
       <body className="min-h-full min-w-page font-sans">
         <ThemeProvider>
-          <NextIntlClientProvider>
+          <ClientMessages area="root">
             <Progress>{children}</Progress>
             <WindowSize />
-          </NextIntlClientProvider>
+          </ClientMessages>
         </ThemeProvider>
         {/* 閲覧数の集計。Cookie を使わない（プライバシーポリシーの5）。Vercel の画面で有効にするまでは何も送らない。
             保護者へのリンクの鍵は送る前に伏せる */}

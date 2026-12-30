@@ -204,6 +204,7 @@ Copy the shape of `~/Repository/onigiri` (which itself copies vocafy). Read its 
 ### Languages, units, time
 
 - next-intl, English is the default. Messages in `messages/{en,ja}.json`, typed via `global.d.ts` so a missing key fails typecheck; test that both files have the same keys and no empty strings
+- The browser gets only the message namespaces its components use, per area of the app (`src/i18n/client-messages.ts`, sent by `ClientMessages` in that area's `layout.tsx`; 2026-12-30, before that every page carried all of them). `test/client-messages.test.ts` follows the imports from `'use client'` files and fails on a missing or an unused namespace, so when it fails, edit the list it names. Write the namespace as a literal: `useTranslations('today')`
 - No locale in app URLs. Resolve from the user's setting, then Accept-Language honoring q weights, then English (spatto)
 - Write whole sentences with placeholders; never join words in code
 - Store keys and values, not rendered sentences, when text is saved and shown later

@@ -1,3 +1,4 @@
+import { ClientMessages } from '@/components/client-messages';
 import { SiteHeader } from '@/components/site-header';
 import { TabBar } from '@/components/tab-bar';
 import { isAdmin } from '@/lib/admin';
@@ -16,7 +17,7 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
   const activity = await getActivityCounts(viewer.userId);
 
   return (
-    <>
+    <ClientMessages area="app">
       <SiteHeader
         name={profile.name}
         email={viewer.email}
@@ -28,6 +29,6 @@ export default async function AppLayout({ children }: LayoutProps<'/'>) {
         {children}
       </div>
       <TabBar />
-    </>
+    </ClientMessages>
   );
 }
